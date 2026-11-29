@@ -513,7 +513,7 @@ body.role-viewer .uplbox{display:none!important}
   </div>
   <div id="viewUsr" hidden>
     <div class="card">
-      <div class="uhead"><div><h2 style="margin:0">Maintenance User</h2><div class="hint" id="usrInfo" style="margin:4px 0 0"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="search" id="usrQ" placeholder="Cari username / nama" style="font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-width:200px"><button class="btn on" id="usrAdd" type="button">+ Tambah user</button></div></div>
+      <div class="uhead"><div><h2 style="margin:0">Maintenance User</h2><div class="hint" id="usrInfo" style="margin:4px 0 0"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="search" id="usrQ" placeholder="Cari username / nama" style="font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-width:200px"><button class="btn" id="usrTpl" type="button" title="Unduh template Excel untuk upload banyak user">⬇ Template</button><button class="btn" id="usrUp" type="button" title="Upload template Excel berisi daftar user">⬆ Upload template</button><input type="file" id="usrFile" accept=".xlsx,.xls,.csv" hidden><button class="btn on" id="usrAdd" type="button">+ Tambah user</button></div></div>
       <div class="urole"><div><b>Administrator</b>Melihat data, upload/ubah data, dan mengelola user (termasuk menambah Administrator baru).</div><div><b>Editor</b>Melihat data dan upload/ubah data.</div><div><b>Viewer</b>Hanya melihat data.</div></div>
       <div id="usrList"></div>
     </div>
@@ -1464,11 +1464,11 @@ $("pPrev").onclick=function(){if(PAGE>0){PAGE--;render()}};
 $("pNext").onclick=function(){if((PAGE+1)*PS<CUR.length){PAGE++;render()}};
 $("btnCopy").onclick=function(){
   /* 1 baris = 1 item NP, lengkap dengan No PO/TR bila ada */
-  var hdr=["Nomor NP","Tanggal order","Promise Delivery Date","Telat (hari)","Status waktu","Kelompok","Jenis","Tipe NP","Customer","Nomor HP","Alamat","Sales","Komentar NP","Item No","Item Name","Category","Master Brand","Retail / Consi","UOM","OTS Qty (per NP)","Vendor","No PO / TR","Qty PO / TR","Rcv Qty PO / TR","Status PO / TR","Keterangan Barang","Stock NAV","Stock WMS","Komentar OTS"];
+  var hdr=["Nomor NP","Tanggal order","Promise Delivery Date","Telat (hari)","Status waktu","Kelompok","Jenis","Tipe NP","Customer","Nomor HP","Alamat","Sales","Komentar NP","Item No","Item Name","Category","Master Brand","Retail / Consi","UOM","OTS Qty (per item)","Vendor","No PO / TR","Qty PO / TR","Rcv Qty PO / TR","Status PO / TR","Keterangan Barang","Stock NAV","Stock WMS","Komentar OTS"];
   var J=function(v){v=String(v==null?"":v).replace(/\n/g,", ");return /^[–-]$/.test(v.trim())?"":v},rows=[];
   CUR.forEach(function(n){var a=AGES.filter(function(x){return x.key===n.age})[0],H=[n.np,fd(n.odD),fd(n.pdD),n.late==null?"":n.late,a.label,GRP[n.grp].name,n.sub,n.t.short,n.cust,String(n.cp||n.ph||""),n.addr,n.sales,n.cm];
     if(!n.lines.length){rows.push(H.concat(["","","","","","","","","","","","","","","",""]));return}
-    n.lines.forEach(function(o0){if(F.jiM&&F.jiM.length&&F.jiM.indexOf(o0.consi?"Consi":"Retail")<0)return;var RR=o0.refs||[],XS=RR.length>1?RR.map(function(r){var o2=Object.create(o0);o2.refs=[r];return {n:n,o:o2,_sub:1}}):[{n:n,o:o0}];XS.forEach(function(x){var o=x.o;rows.push(H.concat([o.itemNo,o.item,norm(o.cat),norm(o.mbrand),o.consi?"Consi":"Retail",norm(o.uom),n.os,J(FUC.vendor.v(x)),J(FUC.ref.v(x)),J(FUC.oq.v(x)),J(FUC.rq.v(x)),J(FUC.st.v(x)),J(FUC.ket.v(x)),o.navQ==null?"":o.navQ,o.wmsQ==null?"":o.wmsQ,norm(o.cm)]))})})});
+    n.lines.forEach(function(o0){if(F.jiM&&F.jiM.length&&F.jiM.indexOf(o0.consi?"Consi":"Retail")<0)return;var RR=o0.refs||[],XS=RR.length>1?RR.map(function(r){var o2=Object.create(o0);o2.refs=[r];return {n:n,o:o2,_sub:1}}):[{n:n,o:o0}];XS.forEach(function(x,xi){var o=x.o;rows.push(H.concat([o.itemNo,o.item,norm(o.cat),norm(o.mbrand),o.consi?"Consi":"Retail",norm(o.uom),xi?"":(o.osN==null?"":o.osN),J(FUC.vendor.v(x)),J(FUC.ref.v(x)),J(FUC.oq.v(x)),J(FUC.rq.v(x)),J(FUC.st.v(x)),J(FUC.ket.v(x)),o.navQ==null?"":o.navQ,o.wmsQ==null?"":o.wmsQ,norm(o.cm)]))})})});
   dlXlsx(hdr,rows,"Detail NP","Detail-NP",this,"baris item");
 };
 var rT;addEventListener("resize",function(){clearTimeout(rT);rT=setTimeout(function(){if(VIEW==="main")render()},150)});
@@ -1759,7 +1759,7 @@ function dlgOpen(title,build,onOk,okLbl){var bx=$("uDlgBox");bx.innerHTML="";bx.
   var er=el("div",{cls:"lgerr"});bx.appendChild(er);var bt=el("div",{cls:"udbtns"}),c=el("button",{cls:"btn",type:"button"},"Batal"),o=el("button",{cls:"btn on",type:"button"},okLbl||"Simpan");bt.appendChild(c);bt.appendChild(o);bx.appendChild(bt);
   c.onclick=dlgClose;o.onclick=function(){er.textContent="";o.disabled=true;Promise.resolve().then(onOk).then(function(){o.disabled=false;dlgClose()},function(e){o.disabled=false;er.textContent=e&&e.message||String(e)})};
   $("uDlg").hidden=false;var f=bx.querySelector("input:not([readonly]),select");if(f)setTimeout(function(){f.focus()},30)}
-function dlgClose(){$("uDlg").hidden=true;$("uDlgBox").innerHTML=""}
+function dlgClose(){$("uDlg").hidden=true;$("uDlgBox").innerHTML="";$("uDlgBox").style.maxWidth="";$("uDlgBox").style.width=""}
 $("uDlg").onclick=function(e){if(e.target===$("uDlg"))dlgClose()};
 function fld(body,lbl,attrs,val){var l=el("label",null,lbl),i;if(attrs.type==="password"){var w=el("span",{cls:"pwr"});i=el("input",attrs);w.appendChild(i);var ey=el("button",{type:"button",cls:"eye"},"👁");ey.onclick=function(){i.type=i.type==="password"?"text":"password"};w.appendChild(ey);l.appendChild(w)}else{i=el(attrs.tag||"input",attrs);l.appendChild(i)}if(val!=null)i.value=val;body.appendChild(l);return i}
 function dlgPass(){var o,n,n2;dlgOpen("Ganti password",function(b){o=fld(b,"Password lama",{type:"password",autocomplete:"current-password"});n=fld(b,"Password baru (min. 6 karakter)",{type:"password",autocomplete:"new-password"});n2=fld(b,"Ulangi password baru",{type:"password",autocomplete:"new-password"})},
@@ -1792,6 +1792,40 @@ function dlgUser(u){var isNew=!u,un,nm,rl,pw,ac;dlgOpen(isNew?"Tambah user":"Edi
     if(isNew&&pw.value.length<6)throw new Error("Password minimal 6 karakter.");if(!isNew&&pw.value&&pw.value.length<6)throw new Error("Password minimal 6 karakter.");
     return authCall("kos_user_save",{p_token:AUTH.token,p_username:name,p_nama:nm.value.trim(),p_role:rl.value,p_pass:pw.value,p_active:ac.checked,p_new:isNew}).then(function(){toast(isNew?"User "+name+" ditambahkan.":"User "+name+" diperbarui.");renderUsr()})})}
 $("usrAdd").onclick=function(){dlgUser(null)};$("usrQ").oninput=drawUsr;
+/* ---- Upload user via template Excel ---- */
+var UTPL_H=["Username","Nama","Role","Password","Aktif"];
+$("usrTpl").onclick=function(){var b=this;dlXlsx(UTPL_H,[["contoh.user","Contoh Nama (baris ini diabaikan)","Viewer","rahasia123","YA"]],"User","Template-User",b,"baris");setTimeout(function(){b.textContent="⬇ Template"},2700)};
+$("usrUp").onclick=function(){$("usrFile").value="";$("usrFile").click()};
+$("usrFile").onchange=function(){var f=this.files&&this.files[0];if(!f)return;
+  if(typeof XLSX==="undefined"){toast("Fitur Excel belum termuat. Coba muat ulang halaman.");return}
+  var rd=new FileReader();rd.onload=function(){try{var wb=XLSX.read(new Uint8Array(rd.result),{type:"array"}),ws=wb.Sheets[wb.SheetNames.indexOf("User")>=0?"User":wb.SheetNames[0]],A=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:false});usrImport(A)}catch(e){toast("File tidak terbaca: "+e.message)}};rd.readAsArrayBuffer(f)};
+function usrImport(A){
+  var hi=-1,C={};for(var i=0;i<Math.min(A.length,10);i++){var r=A[i].map(function(x){return String(x).trim().toLowerCase()});if(r.indexOf("username")>=0){hi=i;r.forEach(function(h,j){C[h]=j});break}}
+  if(hi<0){toast("Kolom Username tidak ditemukan. Pakai file dari tombol ⬇ Template.");return}
+  function g(r,k){var j=C[k];return j==null?"":String(r[j]==null?"":r[j]).trim()}
+  var RM={admin:"admin",administrator:"admin",editor:"editor",viewer:"viewer"},EX={};USERS.forEach(function(u){EX[u.username]=u});
+  var L=[],seen={};A.slice(hi+1).forEach(function(r,ix){var un=g(r,"username").toLowerCase(),nm=g(r,"nama"),rl=g(r,"role").toLowerCase(),pw=g(r,"password"),ak=g(r,"aktif").toLowerCase();
+    if(!un&&!nm&&!rl&&!pw)return;if(/^contoh/.test(un))return;
+    var x={row:hi+ix+2,un:un,nm:nm,rl:RM[rl]||"",pw:pw,ac:!/^(tidak|no|n|0|nonaktif|false)$/.test(ak),err:""};x.isNew=!EX[un];
+    if(!/^[a-z0-9._-]{3,40}$/.test(un))x.err="Username tidak valid (3-40 huruf kecil/angka/titik/-/_)";
+    else if(seen[un])x.err="Username dobel di file";else if(!nm)x.err="Nama kosong";else if(!x.rl)x.err="Role tidak dikenal";
+    else if(x.isNew&&pw.length<6)x.err="Password min. 6 karakter";else if(!x.isNew&&pw&&pw.length<6)x.err="Password minimal 6 karakter";
+    else if(un===AUTH.user.username&&(x.rl!=="admin"||!x.ac))x.err="Tidak bisa menurunkan role / menonaktifkan akun sendiri";
+    seen[un]=1;L.push(x)});
+  if(!L.length){toast("Tidak ada baris user di file.");return}
+  var ok=L.filter(function(x){return !x.err}),nN=ok.filter(function(x){return x.isNew}).length,nU=ok.length-nN,nE=L.length-ok.length;
+  dlgOpen("Upload user dari template",function(b){$("uDlgBox").style.maxWidth="860px";$("uDlgBox").style.width="92vw";
+    b.appendChild(el("div",{style:"font-size:14px"},fn(L.length)+" baris dibaca · "+nN+" user baru · "+nU+" user diperbarui"+(nE?" · "+nE+" baris error (dilewati)":"")));
+    var w=el("div",{style:"max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px"}),t=el("table",{cls:"utbl",style:"margin:0"}),h=el("tr");["Baris","Username","Nama","Role","Aktif","Aksi"].forEach(function(x){h.appendChild(el("th",null,x))});var th=el("thead");th.appendChild(h);t.appendChild(th);var tb=el("tbody");
+    L.forEach(function(x){var tr=el("tr");[x.row,x.un,x.nm,ROLE_L[x.rl]||"–",x.ac?"Aktif":"Nonaktif"].forEach(function(v){tr.appendChild(el("td",null,String(v)))});
+      tr.appendChild(el("td",{style:"min-width:190px;font-weight:700;color:"+(x.err?"var(--crit)":x.isNew?"var(--ok,#1d7a45)":"inherit")},x.err?"✕ "+x.err:x.isNew?"Baru":"Update"+(x.pw?" + ganti password":"")));tb.appendChild(tr)});
+    t.appendChild(tb);w.appendChild(t);b.appendChild(w);
+    b.appendChild(el("div",{cls:"hint",style:"margin:0"},"User yang sudah ada akan diperbarui (Nama, Role, Aktif). Password kosong = password lama tetap. Setelah selesai, hapus file Excel karena berisi password."));
+  },function(){if(!ok.length)throw new Error("Tidak ada baris yang bisa diproses.");var res={ok:0,fail:[]},i=0;
+    function nx(){if(i>=ok.length)return Promise.resolve();var x=ok[i++];return authCall("kos_user_save",{p_token:AUTH.token,p_username:x.un,p_nama:x.nm,p_role:x.rl,p_pass:x.pw,p_active:x.ac,p_new:x.isNew}).then(function(){res.ok++},function(e){res.fail.push(x.un+": "+(e&&e.message||e))}).then(nx)}
+    return nx().then(function(){renderUsr();setTimeout(function(){if(res.fail.length)dlgOpen("Hasil upload user",function(b){b.appendChild(el("div",{style:"font-size:14px"},res.ok+" user berhasil disimpan, "+res.fail.length+" gagal:"));res.fail.forEach(function(m){b.appendChild(el("div",{style:"font-size:13px;color:var(--crit)"},"✕ "+m))})},function(){},"Tutup");else toast(res.ok+" user berhasil disimpan.")},50)})},"Proses "+fn(ok.length)+" user");
+}
+
 $("tabUsr").onclick=function(){setView("usr")};
 /* mulai */
 if(AUTH.token){authCall("kos_me",{p_token:AUTH.token}).then(onLogin,function(e){if(e.code!=="session")showLogin(e.code==="net"?"Tidak terhubung ke internet. Coba lagi.":"")})}else showLogin("");
