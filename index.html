@@ -1434,11 +1434,18 @@ function capPage(){var b=$("tabCap");if(VIEW==="fu"){capFU(b);return}
   var host=VIEW==="det"?$("viewDet"):$("viewMain");var fake={};capCard(host,fake);CAPLBL=VIEW==="det"?"Detail NP":"Dashboard Utama";
   b.disabled=true;b.textContent="⏳ Membuat gambar…";var iv=setInterval(function(){if(!fake.disabled){clearInterval(iv);b.disabled=false;b.textContent="📷 Capture"}},200)}
 function xlsxCell(v){if(typeof v==="number")return v;v=String(v==null?"":v).replace(/\r/g,"");var t=v.replace(/\./g,"").replace(",",".");return /^-?\d+(\.\d+)?$/.test(t)&&!/^0\d/.test(v)&&v.length<10?Number(t):v}
+function xDateOf(v){if(v instanceof Date)return isNaN(v)?null:v;var m=String(v==null?"":v).trim().match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/);if(!m)return null;var mi=MN.indexOf(m[2].charAt(0).toUpperCase()+m[2].slice(1).toLowerCase());return mi<0?null:new Date(+m[3],mi,+m[1])}
+var XDCOL=/^(tanggal order|tgl order|order date|promised? delivery date|pdd)$/i,XPDD=/^(promised? delivery date|pdd)$/i;
 function dlXlsx(head,rows,sheet,prefix,btn,unit){
   if(typeof XLSX==="undefined"){toast("Fitur Excel belum termuat. Coba muat ulang halaman.");return}
-  var aoa=[head].concat(rows.map(function(r){return r.map(xlsxCell)}));
+  /* kolom tanggal order & PDD: tanggal asli format dd/mm/yyyy, baris diurut PDD terdekat (kosong di akhir) */
+  var dc=[],pc=-1;head.forEach(function(h,i){h=String(h).trim();if(XDCOL.test(h))dc.push(i);if(pc<0&&XPDD.test(h))pc=i});
+  if(pc>=0){rows=rows.map(function(r,i){return {r:r,i:i,d:xDateOf(r[pc])}}).sort(function(a,b){return (a.d?0:1)-(b.d?0:1)||(a.d&&b.d?a.d-b.d:0)||a.i-b.i}).map(function(x){return x.r});
+    if(/^no\.?$/i.test(String(head[0]).trim()))rows=rows.map(function(r,i){r=r.slice();r[0]=String(i+1);return r})}
+  var aoa=[head].concat(rows.map(function(r){return r.map(function(v,i){return dc.indexOf(i)>=0&&(xDateOf(v)||/^\s*[–-]?\s*$/.test(String(v==null?"":v)))?"":xlsxCell(v)})}));
   var ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=head.map(function(h,i){var m=String(h).length;for(var r=1;r<Math.min(aoa.length,300);r++){var c=String(aoa[r][i]==null?"":aoa[r][i]).split("\n").reduce(function(a,l){return Math.max(a,l.length)},0);if(c>m)m=c}return {wch:Math.min(Math.max(m+2,8),50)}});
   ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(aoa.length-1,0),c:head.length-1}})};
+  if(dc.length)rows.forEach(function(r,ri){dc.forEach(function(ci){var d=xDateOf(r[ci]);if(!d)return;ws[XLSX.utils.encode_cell({r:ri+1,c:ci})]={t:"n",v:(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/864e5,z:"dd/mm/yyyy"};if(ws["!cols"][ci].wch<12)ws["!cols"][ci].wch=12})});
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,sheet);
   var d=new Date(),fnm=prefix+"-"+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)+"-"+("0"+d.getHours()).slice(-2)+("0"+d.getMinutes()).slice(-2)+".xlsx";
   var blob=new Blob([XLSX.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
@@ -1597,7 +1604,7 @@ function xlsxStyled(XL,u8,o){
   [0,1].forEach(function(z2){B.forEach(function(b){var fill=b[1]||(z2?3:0);
     xf.push('<xf numFmtId="'+(b[2]||0)+'" fontId="'+b[0]+'" fillId="'+fill+'" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="'+(b[5]||"top")+'"'+(b[3]?' horizontal="'+b[3]+'"':'')+(b[4]?' wrapText="1"':'')+'/></xf>')})});
   var fonts=['<font><sz val="11"/><color rgb="FF1F2A30"/><name val="Calibri"/><family val="2"/></font>','<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>','<font><b/><sz val="11"/><color rgb="FF1F2A30"/><name val="Calibri"/><family val="2"/></font>','<font><b/><sz val="11"/><color rgb="FFC0392B"/><name val="Calibri"/><family val="2"/></font>','<font><b/><sz val="11"/><color rgb="FF1D7A45"/><name val="Calibri"/><family val="2"/></font>','<font><b/><sz val="11"/><color rgb="FFB7791F"/><name val="Calibri"/><family val="2"/></font>','<font><sz val="11"/><color rgb="FF6B7A86"/><name val="Calibri"/><family val="2"/></font>'];
-  var sty='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="d mmm yyyy"/></numFmts><fonts count="'+fonts.length+'">'+fonts.join("")+'</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F4A52"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F7F8"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'+bd+'</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'+xf.length+'">'+xf.join("")+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="0"/><tableStyles count="0"/></styleSheet>';
+  var sty='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="'+fonts.length+'">'+fonts.join("")+'</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F4A52"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F7F8"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'+bd+'</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'+xf.length+'">'+xf.join("")+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="0"/><tableStyles count="0"/></styleSheet>';
   put("xl/styles.xml",sty);
   var sh=str(f("xl/worksheets/sheet1.xml").content);
   function ci(L){var n=0;for(var i=0;i<L.length;i++)n=n*26+L.charCodeAt(i)-64;return n-1}
@@ -1629,7 +1636,8 @@ $("monXls").onclick=function(){if(!MONCUR.length){toast("Tidak ada baris untuk d
    ["Status kedatangan",16,"st",function(x){return x.stat}],["Status dokumen",14,"w",function(x){return x.ds||""}],
    ["Terakhir diterima",13,"d",function(x){return xSer(x.last)}],["Expired",12,"d",function(x){return xSer(x.exp)}],
    ["Comment PO / TR",48,"w",function(x){return x.cm||""}]];
-  var aoa=[MX.map(function(c){return c[0]})].concat(MONCUR.map(function(x){return MX.map(function(c){var v=c[3](x);return v==null||v===""?null:v})}));
+  var MSRT=MONCUR.map(function(x,i){return {x:x,i:i}}).sort(function(a,b){var p=a.x.pd,q=b.x.pd;return (p?0:1)-(q?0:1)||(p&&q?p-q:0)||a.i-b.i}).map(function(o){return o.x});
+  var aoa=[MX.map(function(c){return c[0]})].concat(MSRT.map(function(x){return MX.map(function(c){var v=c[3](x);return v==null||v===""?null:v})}));
   var ws=XLSX.utils.aoa_to_sheet(aoa,{sheetStubs:false});ws["!cols"]=MX.map(function(c){return {wch:c[1]}});
   ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:aoa.length-1,c:MX.length-1}})};
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Monitoring PO TR");
