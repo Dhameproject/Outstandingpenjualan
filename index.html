@@ -372,6 +372,13 @@ body.locked .wrap,body.locked .tip{display:none!important}
 .ubar .who .rl{font-weight:600;opacity:.85;margin-left:6px;font-size:11.5px}
 .ubar button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .ubar button:hover{background:rgba(255,255,255,.25)}
+.ubar .onb{background:rgba(46,204,113,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:12px;font-weight:700}
+button.onb{cursor:pointer}
+.uonh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:14px}.uonh span{font-size:12px;color:var(--fg3)}
+.uonl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 2px}.uonc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;background:#fff}.uonm{font-size:11.5px;color:var(--fg3)}
+.rb.salper{background:#ece9fb;color:#4b3aa8}
+#usrOnline{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:#f6faf8}
+
 #tabUsr[hidden],.tab[hidden]{display:none!important}
 body.v-usr #sum,body.v-usr .bar{display:none!important}body.v-mon #sum,body.v-mon .bar{display:none!important}
 .spwrap{max-width:760px;margin-left:auto;margin-right:auto}
@@ -561,6 +568,7 @@ body.role-viewer .uplbox{display:none!important}
   <div id="viewUsr" hidden>
     <div class="card">
       <div class="uhead"><div><h2 style="margin:0">Maintenance User</h2><div class="hint" id="usrInfo" style="margin:4px 0 0"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="search" id="usrQ" placeholder="Cari username / nama" style="font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-width:200px"><button class="btn" id="usrTpl" type="button" title="Unduh template Excel untuk upload banyak user">⬇ Template</button><button class="btn" id="usrDl" type="button" title="Unduh semua user ke Excel. Ubah isinya lalu upload lagi lewat ⬆ Upload template">⬇ Unduh user</button><button class="btn" id="usrUp" type="button" title="Upload template Excel berisi daftar user">⬆ Upload template</button><input type="file" id="usrFile" accept=".xlsx,.xls,.csv" hidden><button class="btn" id="usrSync" type="button" title="Daftarkan semua Sales Person di Report Outstanding NP sebagai user Salper">↻ Daftarkan Salper</button><button class="btn on" id="usrAdd" type="button">+ Tambah user</button></div></div>
+      <div id="usrOnline"></div>
       <div class="urole"><div><b>Administrator</b>Melihat data, upload/ubah data, dan mengelola user (termasuk menambah Administrator baru).</div><div><b>Editor</b>Melihat data dan upload/ubah data.</div><div><b>Viewer</b>Hanya melihat data.</div></div>
       <div id="usrList"></div>
     </div>
@@ -1865,8 +1873,10 @@ function onLogin(u){AUTH.user=u;document.body.classList.remove("locked");$("logi
   document.body.classList.toggle("role-viewer",u.role==="viewer"||u.role==="salper");document.body.classList.toggle("role-admin",u.role==="admin");document.body.classList.toggle("role-salper",u.role==="salper");if(u.role==="salper"&&typeof setView==="function")setView("sp");
   $("tabUsr").hidden=u.role!=="admin";if(u.role!=="admin"&&VIEW==="usr")setView("main");
   var b=$("uBar");b.innerHTML="";var w=el("span",{cls:"who"},"👤 "+u.nama);w.appendChild(el("span",{cls:"rl"},ROLE_L[u.role]||u.role));b.appendChild(w);
+  var ob=el(u.role==="admin"?"button":"span",{cls:"onb",id:"onB",type:"button",title:u.role==="admin"?"Lihat siapa saja yang online (Maintenance User)":"Jumlah user yang sedang membuka web ini"},"🟢 – online");if(u.role==="admin")ob.onclick=function(){setView("usr")};b.appendChild(ob);onlBadge();
   var cp=el("button",{type:"button"},"Ganti password");cp.onclick=dlgPass;b.appendChild(cp);
   var lo=el("button",{type:"button"},"Keluar");lo.onclick=function(){var t=AUTH.token;authCall("kos_logout",{p_token:t}).catch(function(){});authSave("");AUTH.user=null;location.reload()};b.appendChild(lo);
+  onlStart();onlPing();
   if(!authStarted){authStarted=true;if(typeof authReady==="function")authReady()}}
 $("lgForm").onsubmit=function(e){e.preventDefault();var u=$("lgUser").value.trim(),p=$("lgPass").value;if(!u||!p){$("lgErr").textContent="Isi username dan password.";return}
   $("lgBtn").disabled=true;$("lgErr").textContent="Memeriksa…";
@@ -1884,9 +1894,23 @@ function fld(body,lbl,attrs,val){var l=el("label",null,lbl),i;if(attrs.type==="p
 function dlgPass(){var o,n,n2;dlgOpen("Ganti password",function(b){o=fld(b,"Password lama",{type:"password",autocomplete:"current-password"});n=fld(b,"Password baru (min. 6 karakter)",{type:"password",autocomplete:"new-password"});n2=fld(b,"Ulangi password baru",{type:"password",autocomplete:"new-password"})},
   function(){if(n.value.length<6)throw new Error("Password baru minimal 6 karakter.");if(n.value!==n2.value)throw new Error("Ulangan password baru tidak sama.");
     return authCall("kos_change_password",{p_token:AUTH.token,p_old:o.value,p_new:n.value}).then(function(){toast("Password berhasil diganti.")},function(e){throw new Error(e.code==="oldpass"?"Password lama salah.":e.message)})})}
+/* ===== jumlah user online (ping tiap 1 menit) ===== */
+var ONL={t:null,n:null,L:null};
+function devType(){return /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent||"")?"HP":"Komputer"}
+function onlBadge(){var b=$("onB");if(b)b.textContent="🟢 "+(ONL.n==null?"–":fn(ONL.n))+" online"}
+function onlPing(){if(!AUTH.token||!AUTH.user)return;authCall("kos_ping",{p_token:AUTH.token,p_dev:devType()}).then(function(r){ONL.n=r&&r.online!=null?r.online:null;onlBadge();if(AUTH.user&&AUTH.user.role==="admin"&&VIEW==="usr")renderOnline()},function(){})}
+function onlStart(){if(ONL.t)return;onlPing();ONL.t=setInterval(function(){if(document.visibilityState!=="hidden")onlPing()},60000);document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")onlPing()})}
+function agoTxt(s){var d=Math.max(0,Math.round((Date.now()-new Date(s))/1000));return d<60?d+" detik lalu":Math.round(d/60)+" menit lalu"}
+function renderOnline(){var box=$("usrOnline");if(!box||!AUTH.user||AUTH.user.role!=="admin")return;
+  authCall("kos_online",{p_token:AUTH.token}).then(function(r){var L=(r&&r.online)||[];box.innerHTML="";
+    var h=el("div",{cls:"uonh"});h.appendChild(el("b",null,"🟢 Sedang online: "+fn(L.length)+" user"));h.appendChild(el("span",null,"Hari ini membuka web: "+fn(r&&r.hari_ini||0)+" user · online = aktif dalam 2 menit terakhir"));box.appendChild(h);
+    if(!L.length){box.appendChild(el("div",{cls:"hint",style:"margin:6px 0 0"},"Tidak ada user lain yang online."));return}
+    var w=el("div",{cls:"uonl"});L.forEach(function(u){var c=el("div",{cls:"uonc"});c.appendChild(el("b",null,u.nama||u.username));c.appendChild(el("span",{cls:"rb "+u.role},ROLE_L[u.role]||u.role));
+      c.appendChild(el("span",{cls:"uonm"},(u.dev||"–")+(u.tab>1?" · "+u.tab+" perangkat/tab":"")+" · "+agoTxt(u.last_seen)));w.appendChild(c)});box.appendChild(w)},
+    function(e){box.innerHTML="";box.appendChild(el("div",{cls:"hint",style:"color:var(--crit)"},"Data online belum tersedia: "+e.message))})}
 /* ===== Maintenance User (Administrator) ===== */
 var USERS=[];
-function renderUsr(){var box=$("usrList");if(!box||!AUTH.user||AUTH.user.role!=="admin")return;box.innerHTML='<div class="hint">Memuat daftar user…</div>';
+function renderUsr(){var box=$("usrList");if(!box||!AUTH.user||AUTH.user.role!=="admin")return;renderOnline();box.innerHTML='<div class="hint">Memuat daftar user…</div>';
   authCall("kos_users_list",{p_token:AUTH.token}).then(function(L){USERS=L||[];drawUsr()},function(e){box.innerHTML="";box.appendChild(el("div",{cls:"hint",style:"color:var(--crit)"},"Gagal memuat user: "+e.message))})}
 function fdt(s){if(!s)return "–";var d=new Date(s);return fd(d)+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
 function drawUsr(){var box=$("usrList");box.innerHTML="";var q=($("usrQ").value||"").toLowerCase();
