@@ -1471,11 +1471,11 @@ $("pPrev").onclick=function(){if(PAGE>0){PAGE--;render()}};
 $("pNext").onclick=function(){if((PAGE+1)*PS<CUR.length){PAGE++;render()}};
 $("btnCopy").onclick=function(){
   /* 1 baris = 1 item NP, lengkap dengan No PO/TR bila ada */
-  var hdr=["Nomor NP","Tanggal order","Promise Delivery Date","Telat (hari)","Status waktu","Kelompok","Jenis","Tipe NP","Customer","Nomor HP","Alamat","Sales","Komentar NP","Item No","Item Name","Category","Master Brand","Retail / Consi","UOM","OTS Qty (per item)","Vendor","No PO / TR","Qty PO / TR","Rcv Qty PO / TR","Status PO / TR","Keterangan Barang","Stock NAV","Stock WMS","Komentar OTS"];
+  var hdr=["Nomor NP","Tanggal order","Promise Delivery Date","Telat (hari)","Status waktu","Kelompok","Jenis","Tipe NP","Customer","Nomor HP","Alamat","Sales","Komentar NP","Item No","Item Name","Category","Master Brand","Brand","Retail / Consi","UOM","OTS Qty (per item)","Vendor","No PO / TR","Qty PO / TR","Rcv Qty PO / TR","Status PO / TR","Keterangan Barang","Stock NAV","Stock WMS","Komentar OTS"];
   var J=function(v){v=String(v==null?"":v).replace(/\n/g,", ");return /^[–-]$/.test(v.trim())?"":v},rows=[];
   CUR.forEach(function(n){var a=AGES.filter(function(x){return x.key===n.age})[0],H=[n.np,fd(n.odD),fd(n.pdD),n.late==null?"":n.late,a.label,GRP[n.grp].name,n.sub,n.t.short,n.cust,String(n.cp||n.ph||""),n.addr,n.sales,n.cm];
-    if(!n.lines.length){rows.push(H.concat(["","","","","","","","","","","","","","","",""]));return}
-    n.lines.forEach(function(o0){if(F.jiM&&F.jiM.length&&F.jiM.indexOf(o0.consi?"Consi":"Retail")<0)return;var RR=o0.refs||[],XS=RR.length>1?RR.map(function(r){var o2=Object.create(o0);o2.refs=[r];return {n:n,o:o2,_sub:1}}):[{n:n,o:o0}];XS.forEach(function(x,xi){var o=x.o;rows.push(H.concat([o.itemNo,o.item,norm(o.cat),norm(o.mbrand),o.consi?"Consi":"Retail",norm(o.uom),xi?"":(o.osN==null?"":o.osN),J(FUC.vendor.v(x)),J(FUC.ref.v(x)),J(FUC.oq.v(x)),J(FUC.rq.v(x)),J(FUC.st.v(x)),J(FUC.ket.v(x)),o.navQ==null?"":o.navQ,o.wmsQ==null?"":o.wmsQ,norm(o.cm)]))})})});
+    if(!n.lines.length){rows.push(H.concat(["","","","","","","","","","","","","","","","",""]));return}
+    n.lines.forEach(function(o0){if(F.jiM&&F.jiM.length&&F.jiM.indexOf(o0.consi?"Consi":"Retail")<0)return;var RR=o0.refs||[],XS=RR.length>1?RR.map(function(r){var o2=Object.create(o0);o2.refs=[r];return {n:n,o:o2,_sub:1}}):[{n:n,o:o0}];XS.forEach(function(x,xi){var o=x.o;rows.push(H.concat([o.itemNo,o.item,norm(o.cat),norm(o.mbrand),norm(o.brand),o.consi?"Consi":"Retail",norm(o.uom),xi?"":(o.osN==null?"":o.osN),J(FUC.vendor.v(x)),J(FUC.ref.v(x)),J(FUC.oq.v(x)),J(FUC.rq.v(x)),J(FUC.st.v(x)),J(FUC.ket.v(x)),o.navQ==null?"":o.navQ,o.wmsQ==null?"":o.wmsQ,norm(o.cm)]))})})});
   dlXlsx(hdr,rows,"Detail NP","Detail-NP",this,"baris item");
 };
 var rT;addEventListener("resize",function(){clearTimeout(rT);rT=setTimeout(function(){if(VIEW==="main")render()},150)});
